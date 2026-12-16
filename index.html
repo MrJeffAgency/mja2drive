@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f7fb8">
+  <title>mja2drive</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 16a4 4 0 01-.6-7.96A5.5 5.5 0 0117.1 6.6 4 4 0 0117 16H7z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M12 9v6m0 0l2.2-2.2M12 15l-2.2-2.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="title">mja2drive</div>
+          <div id="subtitle" class="subtitle">Telegram cloud storage</div>
+        </div>
+      </div>
+      <button id="btnLogout" class="btn btn-ghost small hidden" type="button">Log out</button>
+    </header>
+
+    <main class="main">
+      <section id="viewLoading" class="card center">
+        <div class="spinner"></div>
+        <p class="muted">Loading…</p>
+        <p class="muted" style="font-size:12px">build: bundle-v7</p>
+      </section>
+
+      <section id="viewSetup" class="card hidden">
+        <h2>Connect Telegram</h2>
+        <p class="muted">Enter your own Telegram API credentials from <span class="mono">my.telegram.org</span> (API development tools). They are stored only on this device.</p>
+        <label class="field">
+          <span>API ID</span>
+          <input id="apiId" type="number" inputmode="numeric" placeholder="123456">
+        </label>
+        <label class="field">
+          <span>API Hash</span>
+          <input id="apiHash" type="text" placeholder="your_api_hash">
+        </label>
+        <button id="btnSaveApi" class="btn primary" type="button">Save &amp; continue</button>
+        <p id="setupMsg" class="msg"></p>
+      </section>
+
+      <section id="viewLogin" class="card hidden">
+        <h2>Sign in</h2>
+        <p class="muted">Use your Telegram phone number. Telegram will send you a code.</p>
+        <div id="loginStepPhone">
+          <label class="field">
+            <span>Phone number (with country code)</span>
+            <input id="phone" type="tel" placeholder="+1 555 000 0000">
+          </label>
+          <button id="btnSendCode" class="btn primary" type="button">Send code</button>
+        </div>
+        <div id="loginStepCode" class="hidden">
+          <label class="field">
+            <span>Code from Telegram</span>
+            <input id="code" type="text" inputmode="numeric" placeholder="12345">
+          </label>
+          <button id="btnSignIn" class="btn primary" type="button">Sign in</button>
+        </div>
+        <div id="loginStepPassword" class="hidden">
+          <p class="muted">Two-step verification is enabled. Enter your Telegram password.</p>
+          <label class="field">
+            <span>Password</span>
+            <input id="password" type="password" placeholder="Your 2FA password">
+          </label>
+          <button id="btnPassword" class="btn primary" type="button">Confirm</button>
+        </div>
+        <p id="loginMsg" class="msg"></p>
+      </section>
+
+      <section id="viewMain" class="hidden">
+        <div class="card status-card">
+          <div class="status-row">
+            <div>
+              <div class="status-label">Account</div>
+              <div id="userLabel" class="status-value">—</div>
+            </div>
+            <div class="right">
+              <div class="status-label">Storage channel</div>
+              <div id="channelLabel" class="status-value">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row between">
+            <h2 class="nomargin">Files</h2>
+            <div class="row gap">
+              <button id="btnRefresh" class="btn btn-ghost small" type="button">Refresh</button>
+              <label class="btn primary small file-btn">
+                Upload
+                <input id="fileInput" type="file" multiple hidden>
+              </label>
+            </div>
+          </div>
+          <div id="uploadBox" class="upload-box hidden">
+            <div class="upload-top">
+              <span id="uploadName" class="upload-name">Uploading…</span>
+              <span id="uploadPct" class="muted">0%</span>
+            </div>
+            <div class="bar"><div id="uploadBar" class="bar-fill" style="width:0%"></div></div>
+          </div>
+          <div id="fileList" class="file-list">
+            <p class="muted">No files loaded yet.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span class="muted">Basic mobile client · files are stored in your Telegram private channel</span>
+    </footer>
+  </div>
+
+  <div id="fatal" style="display:none;padding:16px;margin:16px;border:1px solid #f2caca;background:#fff5f5;color:#a33;border-radius:10px;white-space:pre-wrap;font:13px/1.4 sans-serif"></div>
+  <script>
+    window.addEventListener('error', function(e){
+      var el=document.getElementById('fatal'); if(!el) return;
+      el.style.display='block';
+      el.textContent = 'Error: ' + (e.message || e.error || 'Unknown script error') + '\n' + (e.filename||'') + ':' + (e.lineno||'');
+      var l=document.getElementById('viewLoading'); if(l) l.style.display='none';
+    });
+    window.addEventListener('unhandledrejection', function(e){
+      var el=document.getElementById('fatal'); if(!el) return;
+      el.style.display='block';
+      var r=e.reason; el.textContent = 'Error: ' + (r && (r.message||r) || 'Unhandled rejection');
+      var l=document.getElementById('viewLoading'); if(l) l.style.display='none';
+    });
+  </script>
+  <script src="./app.bundle.js?v=7"></script>
+</body>
+</html>

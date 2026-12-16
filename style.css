@@ -1,0 +1,138 @@
+:root {
+  --bg: #f3f7fb;
+  --surface: #ffffff;
+  --surface-2: #eef5fb;
+  --line: #d7e5f2;
+  --text: #17324a;
+  --muted: #6a8298;
+  --blue: #2aabee;
+  --blue-dark: #1f8fca;
+  --blue-soft: #e8f5fd;
+  --danger: #d95c5c;
+  --ok: #2eaa6a;
+  --radius: 14px;
+  --shadow: 0 6px 20px rgba(23, 50, 74, 0.06);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-tap-highlight-color: transparent;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg); }
+body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.app { max-width: 860px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 16px;
+  background: rgba(243,247,251,0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: linear-gradient(180deg, #3bb8f5, #229ed9);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 10px rgba(42,171,238,0.25);
+}
+.title { font-size: 18px; font-weight: 700; line-height: 1.1; }
+.subtitle { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.muted { color: var(--muted); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.95em; }
+
+.main { padding: 16px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+.card h2 { margin: 0 0 8px; font-size: 20px; }
+.card p { margin: 0 0 14px; line-height: 1.45; }
+.nomargin { margin: 0 !important; }
+
+.field { display: block; margin-bottom: 14px; }
+.field span { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #2a4a63; }
+.field input {
+  width: 100%; padding: 13px 14px; font-size: 16px; /* 16px avoids iOS zoom */
+  border: 1px solid #c9dceb; border-radius: 10px; outline: none; background: #fbfdff; color: var(--text);
+}
+.field input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(42,171,238,0.12); }
+
+.btn {
+  appearance: none; border: 1px solid #c9dceb; background: #fff; color: var(--text);
+  padding: 12px 16px; border-radius: 10px; font-size: 15px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { opacity: 0.6; cursor: default; transform: none; }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn.primary:hover { background: var(--blue-dark); }
+.btn-ghost { background: transparent; }
+.btn.small { padding: 8px 12px; font-size: 13px; border-radius: 9px; }
+.file-btn { position: relative; overflow: hidden; }
+
+.msg { min-height: 1.2em; margin-top: 12px !important; margin-bottom: 0 !important; font-size: 14px; color: var(--muted); white-space: pre-wrap; }
+.msg.error { color: #c44b4b; }
+.msg.ok { color: #1f8a56; }
+
+.hidden { display: none !important; }
+.row { display: flex; align-items: center; }
+.between { justify-content: space-between; gap: 10px; }
+.gap { gap: 8px; }
+.center { text-align: center; padding: 40px 20px; }
+
+.spinner {
+  width: 34px; height: 34px; margin: 0 auto 10px; border-radius: 50%;
+  border: 3px solid #d8eaf6; border-top-color: var(--blue);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.status-card { padding: 14px 18px; }
+.status-row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.status-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 4px; }
+.status-value { font-size: 15px; font-weight: 600; word-break: break-word; }
+.right { text-align: right; }
+
+.upload-box { margin-top: 14px; padding: 12px; background: var(--surface-2); border: 1px solid #d9e9f5; border-radius: 10px; }
+.upload-top { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 13px; }
+.upload-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar { height: 8px; background: #dbeaf5; border-radius: 99px; overflow: hidden; }
+.bar-fill { height: 100%; background: linear-gradient(90deg, #2aabee, #5bc4f5); width: 0%; transition: width .15s ease; }
+
+.file-list { margin-top: 14px; display: flex; flex-direction: column; }
+.file-item {
+  display: flex; align-items: center; gap: 12px; padding: 12px 4px;
+  border-bottom: 1px solid #e6eff6;
+}
+.file-item:last-child { border-bottom: none; padding-bottom: 2px; }
+.file-icon {
+  width: 40px; height: 40px; border-radius: 10px; background: var(--blue-soft); color: var(--blue);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px;
+}
+.file-body { min-width: 0; flex: 1; }
+.file-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.file-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.icon-btn {
+  width: 36px; height: 36px; border-radius: 9px; border: 1px solid #d5e5f1; background: #fff; color: #3e607a;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+}
+.icon-btn:active { transform: translateY(1px); }
+.icon-btn.danger { color: #c44b4b; border-color: #efd6d6; background: #fff8f8; }
+.icon-btn svg { width: 18px; height: 18px; display: block; }
+
+.empty { padding: 28px 10px; text-align: center; color: var(--muted); }
+.footer { padding: 10px 16px 24px; text-align: center; font-size: 12px; }
+
+@media (max-width: 520px) {
+  .card { padding: 16px; }
+  .status-row { flex-direction: column; }
+  .right { text-align: left; }
+  .file-item { align-items: flex-start; }
+  .file-actions { margin-left: auto; }
+}

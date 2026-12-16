@@ -1,0 +1,20 @@
+{
+  "name": "mja2drive-mobile",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --outfile=app.bundle.js --format=esm --platform=browser --target=es2020 --define:global=window --define:process.env.NODE_ENV=\\\"production\\\" --inject:./src/shims.js"
+  },
+  "dependencies": {
+    "buffer": "^6.0.3",
+    "crypto-browserify": "^3.12.1",
+    "events": "^3.3.0",
+    "process": "^0.11.10",
+    "stream-browserify": "^3.0.0",
+    "telegram": "^2.26.22"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
