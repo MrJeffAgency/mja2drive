@@ -1,6 +1,5 @@
 import { TelegramClient, Api } from "telegram";
 import { StringSession } from "telegram/sessions";
-import { CustomFile } from "telegram/client/uploads";
 
 const CHANNEL_TITLE = "Tele2Drive";
 const CHANNEL_MARK = "#teledisco-v1"; // keep compatibility with desktop app channel marker
@@ -35,7 +34,12 @@ const els = {
   uploadName: document.getElementById("uploadName"),
   uploadPct: document.getElementById("uploadPct"),
   uploadBar: document.getElementById("uploadBar"),
+  scanBox: document.getElementById("scanBox"),
+  scanStatus: document.getElementById("scanStatus"),
+  scanResult: document.getElementById("scanResult"),
 };
+
+const AI_SCAN_URL = "https://luckyai-blush.vercel.app/api/chat?message=";
 
 const store = {
   get apiId() { return localStorage.getItem("t2d_api_id") || ""; },
@@ -87,12 +91,17 @@ function escapeHtml(s) {
 function fileIcon(name) {
   const ext = (name.split(".").pop() || "").toLowerCase();
   if (["jpg","jpeg","png","gif","webp","heic"].includes(ext)) return "🖼️";
-  if (["mp4","mov","mkv","avi","webm"].includes(ext)) return "🎬";
-  if (["mp3","wav","flac","m4a","ogg"].includes(ext)) return "🎵";
+  if (["mp4","mov","mkv","avi","webm","3gp"].includes(ext)) return "🎬";
+  if (["mp3","wav","flac","m4a","ogg","aac"].includes(ext)) return "🎵";
   if (["zip","rar","7z","tar","gz"].includes(ext)) return "📦";
   if (["pdf"].includes(ext)) return "📄";
   if (["apk"].includes(ext)) return "🤖";
   return "📁";
+}
+
+function isMediaFile(name) {
+  const ext = (name.split(".").pop() || "").toLowerCase();
+  return ["mp4","mov","mkv","avi","webm","3gp","mp3","wav","flac","m4a","ogg","aac","jpg","jpeg","png","gif","webp","pdf"].includes(ext);
 }
 
 function getApi() {
@@ -203,6 +212,9 @@ async function loadFiles() {
         <div class="file-meta">${fmtBytes(f.size)} · ${fmtDate(f.date)}</div>
       </div>
       <div class="file-actions">
+        ${isMediaFile(f.name) ? `<button class="icon-btn" data-action="open" data-id="${f.id}" title="Open" aria-label="Open">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 5l10 7-10 7V5z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>` : ""}
         <button class="icon-btn" data-action="download" data-id="${f.id}" title="Download" aria-label="Download">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M5 19h14" stroke-linecap="round"/></svg>
         </button>
@@ -216,20 +228,25 @@ async function loadFiles() {
   window.__t2dFiles = new Map(files.map(f => [String(f.id), f]));
 }
 
+async function fetchFileBlob(entry, purpose = "Downloading") {
+  els.subtitle.textContent = `${purpose} ${entry.name}…`;
+  const buffer = await client.downloadMedia(entry.msg, {
+    progressCallback: (downloaded, total) => {
+      const t = Number(total) || entry.size || 0;
+      if (t > 0) els.subtitle.textContent = `${purpose} ${entry.name}… ${Math.floor(Number(downloaded) * 100 / t)}%`;
+    },
+  });
+  const type = mimeFor(entry.name);
+  return new Blob([buffer], { type });
+}
+
 async function downloadFile(id) {
   const entry = window.__t2dFiles && window.__t2dFiles.get(String(id));
   if (!entry) return;
   const btn = els.fileList.querySelector(`[data-action="download"][data-id="${CSS.escape(String(id))}"]`);
   if (btn) btn.disabled = true;
   try {
-    els.subtitle.textContent = `Downloading ${entry.name}…`;
-    const buffer = await client.downloadMedia(entry.msg, {
-      progressCallback: (downloaded, total) => {
-        const t = Number(total) || entry.size || 0;
-        if (t > 0) els.subtitle.textContent = `Downloading ${entry.name}… ${Math.floor(Number(downloaded) * 100 / t)}%`;
-      },
-    });
-    const blob = new Blob([buffer], { type: "application/octet-stream" });
+    const blob = await fetchFileBlob(entry, "Downloading");
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -237,11 +254,72 @@ async function downloadFile(id) {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     els.subtitle.textContent = "Download complete";
   } catch (e) {
     alert("Download failed: " + (e.message || e));
     els.subtitle.textContent = "Download failed";
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function openPlayer(name, url, mime) {
+  const modal = document.getElementById('playerModal');
+  const video = document.getElementById('playerVideo');
+  const title = document.getElementById('playerTitle');
+  const ext = document.getElementById('playerExternal');
+  title.textContent = name;
+  ext.href = url;
+  ext.download = name;
+  // For video/audio playback in-page
+  video.src = url;
+  video.style.display = '';
+  modal.classList.remove('hidden');
+  video.play().catch(() => {});
+}
+
+function closePlayer() {
+  const modal = document.getElementById('playerModal');
+  const video = document.getElementById('playerVideo');
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  modal.classList.add('hidden');
+}
+
+document.getElementById('playerClose').addEventListener('click', closePlayer);
+document.getElementById('playerModal').addEventListener('click', (e) => {
+  if (e.target.id === 'playerModal') closePlayer();
+});
+
+async function openFile(id) {
+  const entry = window.__t2dFiles && window.__t2dFiles.get(String(id));
+  if (!entry) return;
+  const btn = els.fileList.querySelector(`[data-action="open"][data-id="${CSS.escape(String(id))}"]`);
+  if (btn) btn.disabled = true;
+  try {
+    const blob = await fetchFileBlob(entry, "Opening");
+    const url = URL.createObjectURL(blob);
+    const mime = mimeFor(entry.name);
+    if (mime.startsWith('video/') || mime.startsWith('audio/')) {
+      openPlayer(entry.name, url, mime);
+      els.subtitle.textContent = "Ready to play";
+    } else {
+      // Open in a new context so Android can hand it to an external app.
+      const a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 120000);
+      els.subtitle.textContent = "Opened";
+    }
+  } catch (e) {
+    alert("Open failed: " + (e.message || e));
+    els.subtitle.textContent = "Open failed";
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -259,6 +337,101 @@ async function deleteFile(id) {
   }
 }
 
+function randomBigInt() {
+  const rnd = crypto.getRandomValues(new Uint8Array(8));
+  let n = 0n;
+  for (const b of rnd) n = (n << 8n) + BigInt(b);
+  return n & 0x7fffffffffffffffn;
+}
+
+async function uploadLargeFile(file, onProgress) {
+  // Chunked upload that does NOT load the whole file into memory.
+  const size = file.size;
+  const name = file.name;
+  const isLarge = size > 10 * 1024 * 1024;
+  const partSize = 512 * 1024; // 512KB (Telegram-safe)
+  const partCount = Math.ceil(size / partSize);
+  const fileId = randomBigInt();
+  const workers = Math.min(4, partCount);
+  let doneParts = 0;
+
+  const toBuf = (u8) => (globalThis.Buffer ? globalThis.Buffer.from(u8) : u8);
+  const uploadPart = async (i) => {
+    const start = i * partSize;
+    const end = Math.min(start + partSize, size);
+    const bytes = toBuf(new Uint8Array(await file.slice(start, end).arrayBuffer()));
+    while (true) {
+      try {
+        await client.invoke(isLarge
+          ? new Api.upload.SaveBigFilePart({ fileId, filePart: i, fileTotalParts: partCount, bytes })
+          : new Api.upload.SaveFilePart({ fileId, filePart: i, bytes })
+        );
+        break;
+      } catch (err) {
+        const msg = String(err && (err.message || err));
+        const wait = msg.match(/FLOOD_WAIT_(\d+)/);
+        if (wait) {
+          await new Promise(r => setTimeout(r, (parseInt(wait[1], 10) + 1) * 1000));
+          continue;
+        }
+        throw err;
+      }
+    }
+    doneParts++;
+    if (onProgress) onProgress(doneParts / partCount);
+  };
+
+  // Run with limited concurrency
+  let next = 0;
+  const runners = Array.from({ length: workers }, async () => {
+    while (next < partCount) {
+      const i = next++;
+      await uploadPart(i);
+    }
+  });
+  await Promise.all(runners);
+
+  const inputFile = isLarge
+    ? new Api.InputFileBig({ id: fileId, parts: partCount, name })
+    : new Api.InputFile({ id: fileId, parts: partCount, name, md5Checksum: "" });
+
+  return { inputFile, isLarge };
+}
+
+function mimeFor(name) {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  const map = {
+    jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', gif:'image/gif', webp:'image/webp',
+    mp4:'video/mp4', mov:'video/quicktime', mkv:'video/x-matroska', webm:'video/webm', avi:'video/x-msvideo',
+    mp3:'audio/mpeg', wav:'audio/wav', flac:'audio/flac', m4a:'audio/mp4', ogg:'audio/ogg',
+    pdf:'application/pdf', zip:'application/zip', txt:'text/plain', json:'application/json',
+    apk:'application/vnd.android.package-archive',
+  };
+  return map[ext] || 'application/octet-stream';
+}
+
+async function aiScanFile(file) {
+  try {
+    els.scanBox.classList.remove("hidden");
+    els.scanStatus.textContent = "Scanning…";
+    els.scanResult.textContent = "";
+    const msg = `Scan this uploaded file and give a short safety/summary report. File name: ${file.name}. Size: ${file.size} bytes. Type: ${file.type || mimeFor(file.name)}.`;
+    const res = await fetch(AI_SCAN_URL + encodeURIComponent(msg));
+    const raw = await res.text();
+    let out = raw;
+    try {
+      const j = JSON.parse(raw);
+      out = j.reply || j.response || j.message || j.answer || j.text || raw;
+      if (typeof out !== "string") out = JSON.stringify(out, null, 2);
+    } catch {}
+    els.scanStatus.textContent = "Done";
+    els.scanResult.textContent = out || "(No response)";
+  } catch (e) {
+    els.scanStatus.textContent = "Failed";
+    els.scanResult.textContent = "AI scan failed: " + (e && (e.message || e));
+  }
+}
+
 async function uploadFiles(fileList) {
   const files = Array.from(fileList || []);
   if (!files.length) return;
@@ -270,35 +443,34 @@ async function uploadFiles(fileList) {
       els.uploadPct.textContent = "0%";
       els.uploadBar.style.width = "0%";
 
-      // Browser File -> Buffer for GramJS upload in browser/webview
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const uploadFile = new CustomFile(file.name, file.size, "", bytes);
-      await client.sendFile(channelToInput(channel), {
-        file: uploadFile,
-        caption: "",
-        forceDocument: true,
-        workers: 1,
-        progressCallback: (progress, total) => {
-          // GramJS may call (float0to1) or (done,total)
-          let pct = 0;
-          if (typeof progress === "number" && progress > 0 && progress <= 1 && total == null) {
-            pct = Math.floor(progress * 100);
-          } else {
-            const done = Number(progress) || 0;
-            const t = Number(total) || file.size || 1;
-            pct = Math.max(0, Math.min(100, Math.floor(done * 100 / t)));
-          }
-          els.uploadPct.textContent = pct + "%";
-          els.uploadBar.style.width = pct + "%";
-        },
+      const { inputFile } = await uploadLargeFile(file, (p) => {
+        const pct = Math.max(0, Math.min(100, Math.floor(p * 100)));
+        els.uploadPct.textContent = pct + "%";
+        els.uploadBar.style.width = pct + "%";
       });
+
+      await client.invoke(new Api.messages.SendMedia({
+        peer: channelToInput(channel),
+        media: new Api.InputMediaUploadedDocument({
+          file: inputFile,
+          mimeType: mimeFor(file.name),
+          attributes: [new Api.DocumentAttributeFilename({ fileName: file.name })],
+          forceFile: true,
+        }),
+        message: '',
+        randomId: randomBigInt(),
+      }));
+
+      // AI scan after upload (non-blocking for next file selection, but awaited so user sees result)
+      await aiScanFile(file);
     }
     els.uploadName.textContent = "Upload complete";
     els.uploadPct.textContent = "100%";
     els.uploadBar.style.width = "100%";
     await loadFiles();
   } catch (e) {
-    alert("Upload failed: " + (e.message || e));
+    console.error("Upload failed", e);
+    alert("Upload failed: " + (e && (e.message || e)));
   } finally {
     setTimeout(() => els.uploadBox.classList.add("hidden"), 1200);
     els.fileInput.value = "";
@@ -460,6 +632,7 @@ els.fileList.addEventListener("click", (e) => {
   const id = btn.getAttribute("data-id");
   const action = btn.getAttribute("data-action");
   if (action === "download") downloadFile(id);
+  if (action === "open") openFile(id);
   if (action === "delete") deleteFile(id);
 });
 
